@@ -1,0 +1,73 @@
+# Python bytecode / build residue / local virtualenvs: regenerated or per-machine
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# pixi environment: multi-GB, reproducible from pixi.toml + pixi.lock (pixi.lock itself is tracked)
+.pixi/
+
+# Linter / test / type-checker caches: regenerated on every run
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Training/eval outputs: large, per-run, reproducible from configs and checkpoints
+logs/
+outputs/
+wandb/
+checkpoints/
+videos/
+*.log
+
+# Model weights, pickles and numeric dumps: large binaries produced by training and tools
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# Video files: rendered outputs, large and regenerable
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Exported USD scenes: robot assets come from the third_party/wuji-description submodule, which this file does not affect
+*.usd
+*.usda
+*.usdc
+
+# GPU shader cache: per-machine
+nv_shadercache/
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+
+# Local credentials / per-machine config (never commit secrets)
+.env
+*.env
+local*.yaml
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Local AI coding-tool files and worktrees
+.worktrees/
+.claude/
+CLAUDE.md
+AGENTS.md
+.codex/
+
+# Local experiment outputs (videos, reports, observation traces); regenerable with scripts/tools/
+artifacts/

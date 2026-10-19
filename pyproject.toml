@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wuji-isaaclab"
+version = "2026.10.19"
+description = "Wuji Hand dexterous manipulation on Isaac Lab (manager-based workflow)."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [
+    { name = "Wuji Technology Co., Ltd.", email = "support@wuji.tech" }
+]
+keywords = ["reinforcement-learning", "robotics", "dexterous-manipulation", "isaaclab", "isaac-sim", "wujihand"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Runtime deps are resolved by pixi (pixi.toml + pixi.lock); a second list here would drift from the lock.
+dependencies = []
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "ERA", "FIX"]
+# B008: SceneEntityCfg(...) in default args is the Isaac Lab term-function convention.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Isaac Sim has to be launched through AppLauncher before isaaclab modules can be imported.
+"scripts/rsl_rl/*.py" = ["E402"]

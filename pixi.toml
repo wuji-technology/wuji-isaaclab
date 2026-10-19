@@ -1,0 +1,42 @@
+[workspace]
+name = "wuji-isaaclab"
+version = "2026.10.19"
+description = "Wuji Hand dexterous manipulation on Isaac Lab (manager-based workflow), with Isaac Lab consumed as a PyPI wheel."
+license = "Apache-2.0"
+channels = ["https://prefix.dev/conda-forge"]
+# isaacsim 5.1.0 wheels are tagged manylinux_2_35; without glibc 2.35 the resolver finds no matching wheel.
+platforms = [{ platform = "linux-64", glibc = "2.35" }]
+
+[dependencies]
+python = "3.11.*"
+
+[activation.env]
+# Kit refuses to start until the Isaac Sim EULA is accepted.
+OMNI_KIT_ACCEPT_EULA = "YES"
+
+[pypi-options]
+# torch 2.7.0 is on pypi.org (cu126) and the cu128 index; best-match lets the +cu128 build (Blackwell sm_120) win.
+index-strategy = "unsafe-best-match"
+extra-index-urls = ["https://pypi.nvidia.com", "https://download.pytorch.org/whl/cu128"]
+
+[pypi-options.dependency-overrides]
+# Match the IsaacLab v2.3.2 source pins; the 2.3.2.post1 wheel pins gymnasium 1.2.0 and leaves transformers unpinned.
+gymnasium = "==1.2.1"
+transformers = "==4.57.6"
+# isaaclab_rl's "rsl-rl" extra pins rsl-rl-lib 3.0.1; the task configs target the rsl-rl 5.x API.
+rsl-rl-lib = "==5.4.2"
+
+[pypi-dependencies]
+wuji-isaaclab = { path = ".", editable = true }
+isaaclab = { version = "==2.3.2.post1", extras = ["isaacsim"] }
+# isaacsim-core hard-pins torch 2.7.0 / torchvision 0.22.0; repeated so the cu128 index is consulted for them.
+torch = "==2.7.0"
+torchvision = "==0.22.0"
+rsl-rl-lib = "==5.4.2"
+# Isaac Sim 5.1.0 bundles warp 1.8.2, which is not on PyPI; unpinned, warp-lang would resolve to 1.18.
+warp-lang = "==1.8.1"
+
+[tasks]
+check-env = { cmd = "python -c 'import isaacsim, isaaclab, torch; print(isaacsim.__version__, isaaclab.__version__, torch.__version__, torch.cuda.is_available())'", description = "Print core package versions and CUDA availability" }
+train = { cmd = "python scripts/rsl_rl/train.py", description = "Train a task with rsl_rl (append --task <id> --headless and overrides)" }
+play = { cmd = "python scripts/rsl_rl/play.py", description = "Play an rsl_rl checkpoint and export policy.onnx + config.json (append --task <id>)" }

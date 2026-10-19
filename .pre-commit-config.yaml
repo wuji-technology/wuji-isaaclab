@@ -1,0 +1,33 @@
+# Pre-commit hooks: install once with `pre-commit install`, then they run on every git commit.
+# To run manually against the full tree: `pre-commit run --all-files`.
+
+# The asset submodule and the lock file are not ours to lint.
+exclude: ^(third_party/|pixi\.lock$)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.14
+    hooks:
+      - id: ruff
+        files: ^(src|scripts|docker)/.*\.py$
+      - id: ruff-format
+        args: [--check]
+        files: ^(src|scripts|docker)/.*\.py$
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.3.0
+    hooks:
+      - id: codespell
+        args:
+          - '--skip=*.lock'
