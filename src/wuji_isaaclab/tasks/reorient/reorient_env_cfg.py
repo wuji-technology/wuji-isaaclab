@@ -30,15 +30,27 @@ from isaaclab.utils.noise import AdditiveGaussianNoiseCfg as Gnoise
 from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 
 from wuji_isaaclab.assets.objects.reorient_cube_cfg import REORIENT_CUBE_CFG
-from wuji_isaaclab.assets.robots.wuji_hand2_cfg import HAND2_USD_JOINT_NAMES, WUJI_HAND2_CFG
+from wuji_isaaclab.assets.robots.wuji_hand2 import (
+    FINGERTIP_BODIES,
+    FINGERTIP_SITE_BODIES,
+    HAND2_BODY_USD_NAMES,
+    HAND2_PALM_NORMAL_AXIS,
+    HAND2_USD_JOINT_NAMES,
+    WUJI_HAND2_CFG,
+)
 from wuji_isaaclab.tasks.reorient import mdp
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2 import hand2_constants as K
+from wuji_isaaclab.tasks.reorient.constants import (
+    CAGE_BODIES,
+    PHYSX_ENABLE_EXTERNAL_FORCES_EVERY_ITERATION,
+    PHYSX_SOLVER_POSITION_ITERATIONS,
+    PHYSX_SOLVER_VELOCITY_ITERATIONS,
+)
 
 _HISTORY_LENGTH = 3
-_TIP_BODY_NAMES = [K.HAND2_BODY_USD_NAMES[name] for name in K.FINGERTIP_BODIES]
-_PALM_BODY_NAMES = [K.HAND2_BODY_USD_NAMES["right_palm_link"]]
-_MOUNT_BODY_NAMES = [K.HAND2_BODY_USD_NAMES["right_vendor_mount"]]
-_CAGE_BODY_NAMES = [K.HAND2_BODY_USD_NAMES[name] for name in K.CAGE_BODIES]
+_TIP_BODY_NAMES = [HAND2_BODY_USD_NAMES[name] for name in FINGERTIP_BODIES]
+_PALM_BODY_NAMES = [HAND2_BODY_USD_NAMES["right_palm_link"]]
+_MOUNT_BODY_NAMES = [HAND2_BODY_USD_NAMES["right_vendor_mount"]]
+_CAGE_BODY_NAMES = [HAND2_BODY_USD_NAMES[name] for name in CAGE_BODIES]
 
 
 def _joint_cfg() -> SceneEntityCfg:
@@ -211,6 +223,27 @@ class ReorientEnvCfg(ManagerBasedRLEnvCfg):
     terminations: object = MISSING
     curriculum: object = MISSING
 
+    def __post_init__(self):
+        self.observations = ReorientObservationsCfg()
+        self.actions = _build_actions()
+        self.commands = _build_commands(play=False)
+        self.events = mdp.build_reorient_events(play=False)
+        self.rewards = _build_rewards()
+        self.terminations = _build_terminations()
+        self.curriculum = _build_curriculum()
+        self.sim = sim_utils.SimulationCfg(
+            dt=0.005,
+            render_interval=4,
+            physx=sim_utils.PhysxCfg(
+                enable_external_forces_every_iteration=PHYSX_ENABLE_EXTERNAL_FORCES_EVERY_ITERATION,
+                max_position_iteration_count=PHYSX_SOLVER_POSITION_ITERATIONS,
+                max_velocity_iteration_count=PHYSX_SOLVER_VELOCITY_ITERATIONS,
+            ),
+        )
+        self.decimation = 4
+        self.episode_length_s = 50.0
+        self.is_finite_horizon = False
+
 
 class ReorientCommandsCfg:
     debug_vis = False
@@ -279,7 +312,7 @@ def _build_rewards() -> dict[str, RewardTermCfg]:
         "tip_slide": RewardTermCfg(
             func=mdp.TipSlidePenalty,
             weight=-0.3,
-            params={"robot_cfg": _body_cfg([K.HAND2_BODY_USD_NAMES[name] for name in K.FINGERTIP_SITE_BODIES])},
+            params={"robot_cfg": _body_cfg([HAND2_BODY_USD_NAMES[name] for name in FINGERTIP_SITE_BODIES])},
         ),
         "cage_escape": RewardTermCfg(
             func=mdp.CageEscapePenalty,
@@ -288,7 +321,7 @@ def _build_rewards() -> dict[str, RewardTermCfg]:
                 "object_cfg": SceneEntityCfg("object"),
                 "robot_cfg": SceneEntityCfg("robot", body_names=_CAGE_BODY_NAMES, preserve_order=True),
                 "margin": 0.01,
-                "up_axis": K.HAND2_PALM_NORMAL_AXIS,
+                "up_axis": HAND2_PALM_NORMAL_AXIS,
                 "max_outside_steps": 25,
                 "max_count": 37.5,
                 "drop_scale": 4.0,
@@ -330,41 +363,4 @@ def _build_curriculum() -> dict[str, CurriculumTermCfg]:
     }
 
 
-def _build_observations() -> ReorientObservationsCfg:
-    return ReorientObservationsCfg()
-
-
-def make_reorient_env_cfg(play: bool = False, num_envs: int | None = None) -> ReorientEnvCfg:
-    if num_envs is None:
-        num_envs = 4 if play else 16384
-    scene = ReorientSceneCfg(num_envs=num_envs, env_spacing=0.5 if play else 0.75, replicate_physics=False)
-    cfg = ReorientEnvCfg(
-        scene=scene,
-        observations=_build_observations(),
-        actions=_build_actions(),
-        commands=_build_commands(play),
-        events=mdp.build_reorient_events(play=play),
-        rewards=_build_rewards(),
-        terminations=_build_terminations(),
-        curriculum={} if play else _build_curriculum(),
-        sim=sim_utils.SimulationCfg(
-            dt=0.01,
-            render_interval=2,
-            physx=sim_utils.PhysxCfg(
-                enable_external_forces_every_iteration=K.PHYSX_ENABLE_EXTERNAL_FORCES_EVERY_ITERATION,
-                max_position_iteration_count=K.PHYSX_SOLVER_POSITION_ITERATIONS,
-                max_velocity_iteration_count=K.PHYSX_SOLVER_VELOCITY_ITERATIONS,
-            ),
-        ),
-        decimation=2,
-        episode_length_s=60.0 if play else 50.0,
-        is_finite_horizon=False,
-    )
-    if play:
-        cfg.observations.policy.enable_corruption = False
-        cfg.observations.policy.cube_pos_in_tag.params["injection_prob"] = 0.0
-        cfg.observations.policy.cube_ori_error.params["injection_prob"] = 0.0
-    return cfg
-
-
-__all__ = ["ReorientEnvCfg", "ReorientSceneCfg", "make_reorient_env_cfg"]
+__all__ = ["ReorientEnvCfg", "ReorientSceneCfg"]

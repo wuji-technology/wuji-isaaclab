@@ -163,6 +163,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/cb/7d/6dac2a6e1eba33ee43f318edbed4ff29151a49b5d37f080aad1e6469bca4/gunicorn-23.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/cb/bd/b394387b598ed84d8d0fa90611a90bee0adc2021820ad5729f7ced74a8e2/imageio-2.37.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/cd/cc/c0874f13819ae346d69ca00d074d464710b494abd4442bdebf75ac404a98/orjson-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/d3/b1/07df7b3b7e8906be994f442c95f2f7e5c49e9e3ed0f8c32d40c82631ac2d/wuji_hand2_2_description-2026.12.21-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/d9/61/f2b52e107b1fc8944b33ef56bf6ac4ebbe16d91b94d2b87ce013bf63fb84/starlette-0.45.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/da/35/f2287558c17e29fafc8ef3daf819bb9834061cfa43bff8014f7df7f63bdc/anyio-4.14.2-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/db/1b/97d8fd443d89e8d39b3aaa95aa70a184f752b68d2cc803f7fedab8dfd81f/Pint-0.20.1-py3-none-any.whl
@@ -2657,6 +2658,11 @@ packages:
   name: orjson
   version: 3.13.0
   sha256: 89bcf2d4bc6c9a7e1763c8cf534f38712e66b76a0fefda7fb7785462f0d635e4
+  requires_python: '>=3.10'
+- pypi: https://files.pythonhosted.org/packages/d3/b1/07df7b3b7e8906be994f442c95f2f7e5c49e9e3ed0f8c32d40c82631ac2d/wuji_hand2_2_description-2026.12.21-py3-none-any.whl
+  name: wuji-hand2-2-description
+  version: 2026.12.21
+  sha256: c8acd228d623ce08035d2428f5c2acef73f0e101e7ed4f3035201527ebad6b66
   requires_python: '>=3.10'
 - pypi: https://files.pythonhosted.org/packages/d9/61/f2b52e107b1fc8944b33ef56bf6ac4ebbe16d91b94d2b87ce013bf63fb84/starlette-0.45.3-py3-none-any.whl
   name: starlette

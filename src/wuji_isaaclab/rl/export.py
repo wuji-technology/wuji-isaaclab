@@ -22,6 +22,7 @@ from typing import Any
 import onnx
 
 from wuji_isaaclab import REPO_ROOT
+from wuji_isaaclab.assets.robots.wuji_hand2_joints import HAND2_JOINT_NAMES, HAND2_JOINT_USD_NAMES
 
 POLICY_SCHEMA = 1
 POLICY_IDENTITY_KEY = "wuji_policy_identity"
@@ -36,11 +37,19 @@ POLICY_IDENTITY_FIELDS = (
 )
 DEFAULT_JOINT_POS_SOURCE = "scene.robot.init_state.joint_pos"
 CONFIG_FILENAME = "config.json"
+# Deployment commands the hand with the training actuator's own values; they stay out of the policy identity.
+GAIN_CONFIG_KEYS = ("kp_nm_per_rad", "kd_nm_s_per_rad", "torque_limit_nm")
 NUM_HAND_JOINTS = 20
+# Import name of the wuji-hand2-2-description package; its directory name appears in the spawn path.
+HAND2_DESCRIPTION_PACKAGE = "wuji_hand2_2_description"
 
 
 class UnsupportedRobotAssetError(ValueError):
-    """The env config's robot asset is not a Wuji Hand 2 USD inside this repository, so it has no deploy identity."""
+    """The env config's robot asset has no deploy identity.
+
+    Accepted is a WUJI Hand 2 USD in the installed ``wuji-hand2-2-description`` package, or one below a ``hand2_2``
+    directory inside this repository.
+    """
 
 
 @dataclass(frozen=True)
@@ -60,30 +69,30 @@ class JointTables:
 
 def hand_generation(robot_asset: str) -> int:
     parts = Path(robot_asset).parts
-    if "hand2_2" in parts and Path(robot_asset).name == "wujihand2_2.usd":
+    # "hand2_2" is the directory of the hand in a wuji-description repository checkout.
+    is_hand2_2 = HAND2_DESCRIPTION_PACKAGE in parts or "hand2_2" in parts
+    if is_hand2_2 and Path(robot_asset).name in {"wujihand2_2.usd", "wujihand2_2_cover.usd", "wujihand2_2_glove.usd"}:
         return 2
     raise UnsupportedRobotAssetError(f"Cannot determine hand generation from robot asset path {robot_asset!r}")
 
 
-def _repo_relative_asset(robot_asset: str) -> str:
-    # The spawn path is absolute; exported files must not carry the local checkout location.
+def _portable_asset(robot_asset: str) -> str:
+    # The spawn path is absolute; exported files must not carry the local install or checkout location.
+    parts = Path(robot_asset).parts
+    if HAND2_DESCRIPTION_PACKAGE in parts:
+        return Path(*parts[parts.index(HAND2_DESCRIPTION_PACKAGE) :]).as_posix()
     try:
         return Path(robot_asset).relative_to(REPO_ROOT).as_posix()
     except ValueError:
         raise UnsupportedRobotAssetError(
-            f"Robot asset {robot_asset!r} is outside {REPO_ROOT}; only repository assets have a deploy identity"
+            f"Robot asset {robot_asset!r} is neither in the {HAND2_DESCRIPTION_PACKAGE} package nor under "
+            f"{REPO_ROOT}; only those assets have a deploy identity"
         ) from None
 
 
 def joint_tables_for(hand_gen: int) -> JointTables:
     if hand_gen != 2:
-        raise UnsupportedRobotAssetError(f"Only Wuji Hand 2 joint tables ship with wuji_isaaclab, got gen {hand_gen}")
-    # Deferred: under Kit, importing the task package registers gym tasks; keep that side effect out of import time.
-    from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
-        HAND2_JOINT_NAMES,
-        HAND2_JOINT_USD_NAMES,
-    )
-
+        raise UnsupportedRobotAssetError(f"Only WUJI Hand 2 joint tables ship with wuji_isaaclab, got gen {hand_gen}")
     return JointTables(tuple(HAND2_JOINT_NAMES), dict(HAND2_JOINT_USD_NAMES))
 
 
@@ -119,6 +128,15 @@ def infer_control_config(env_cfg: dict[str, Any]) -> dict[str, Any]:
         config["control_mode"] = "unknown"
         return config
 
+    if all(key in joint_action_cfg for key in ("command_name", "residual_clip", "alpha")):
+        # Deploy adds the scaled, clipped, EMA-filtered residual to the reference joint positions of the clip.
+        return {
+            "control_mode": "reference_residual",
+            "action_scale": joint_action_cfg["scale"],
+            "action_residual_clip": joint_action_cfg["residual_clip"],
+            "action_ema_alpha": joint_action_cfg["alpha"],
+        }
+
     for key in ("action_scale", "ema_alpha", "warmup_time_s"):
         if joint_action_cfg.get(key) is not None:
             config[key] = joint_action_cfg[key]
@@ -139,7 +157,7 @@ def build_policy_identity(env_cfg: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"scene.robot.spawn.usd_path must be a non-empty string, got {robot_asset!r}")
 
     hand_gen = hand_generation(robot_asset)
-    robot_asset = _repo_relative_asset(robot_asset)
+    robot_asset = _portable_asset(robot_asset)
     tables = joint_tables_for(hand_gen)
 
     try:
@@ -195,7 +213,62 @@ def build_policy_identity(env_cfg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_export_config(env_cfg: dict[str, Any]) -> dict[str, Any]:
+def _joint_parameter(table: Any, usd_name: str, label: str) -> float:
+    """One joint's value from an actuator cfg field: a number for every joint, or a regex-to-value mapping."""
+    if isinstance(table, dict):
+        matches = [value for pattern, value in table.items() if re.fullmatch(str(pattern), usd_name)]
+        if len(matches) != 1:
+            raise ValueError(f"{label}: {len(matches)} entries match USD joint {usd_name!r}; expected exactly one")
+        table = matches[0]
+    if isinstance(table, bool) or not isinstance(table, (int, float)):
+        raise ValueError(f"{label}: expected a number for USD joint {usd_name!r}, got {table!r}")
+    value = float(table)
+    if not 0.0 < value < float("inf"):
+        raise ValueError(f"{label}: USD joint {usd_name!r} has {value!r}; it must be positive and finite")
+    return value
+
+
+def actuator_gain_config(env_cfg: dict[str, Any], tables: JointTables) -> dict[str, list[float]]:
+    """Read the training actuators' stiffness, servo damping and effort limit in deploy joint order.
+
+    Every joint must be driven by exactly one actuator group. ``servo_damping``, where a group defines it, is the
+    velocity gain without the passive joint damping folded into ``damping``.
+    """
+    try:
+        actuators = env_cfg["scene"]["robot"]["actuators"]
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Cannot find scene.robot.actuators in the env config") from exc
+    if not isinstance(actuators, dict) or not actuators:
+        raise ValueError("scene.robot.actuators must be a non-empty mapping of actuator groups")
+
+    kp: list[float] = []
+    kd: list[float] = []
+    torque_limit: list[float] = []
+    for joint_name in tables.names:
+        usd_name = tables.usd_names[joint_name]
+        groups = [
+            (name, cfg)
+            for name, cfg in actuators.items()
+            if isinstance(cfg, dict)
+            and any(re.fullmatch(str(expr), usd_name) for expr in cfg.get("joint_names_expr") or ())
+        ]
+        if len(groups) != 1:
+            raise ValueError(
+                f"Joint {joint_name!r} (USD {usd_name!r}) is driven by {len(groups)} actuator groups "
+                f"{[name for name, _ in groups]!r}; expected exactly one"
+            )
+        name, cfg = groups[0]
+        label = f"scene.robot.actuators.{name}"
+        damping_field = "servo_damping" if cfg.get("servo_damping") is not None else "damping"
+        limit_field = "effort_limit_sim" if cfg.get("effort_limit_sim") is not None else "effort_limit"
+        kp.append(_joint_parameter(cfg.get("stiffness"), usd_name, f"{label}.stiffness"))
+        kd.append(_joint_parameter(cfg.get(damping_field), usd_name, f"{label}.{damping_field}"))
+        torque_limit.append(_joint_parameter(cfg.get(limit_field), usd_name, f"{label}.{limit_field}"))
+    return dict(zip(GAIN_CONFIG_KEYS, (kp, kd, torque_limit), strict=True))
+
+
+def build_control_config(env_cfg: dict[str, Any]) -> dict[str, Any]:
+    """The Kit-free part of the export config: control mode / action post-processing, ``ctrl_dt``, history."""
     if not isinstance(env_cfg, dict):
         raise ValueError("Cannot build the export config: env_cfg must be a dict (class_to_dict of the env config)")
 
@@ -213,8 +286,13 @@ def build_export_config(env_cfg: dict[str, Any]) -> dict[str, Any]:
         history_len = policy_history_length(policy_obs_cfg)
         if history_len is not None:
             config["history_len"] = history_len
+    return config
 
+
+def build_export_config(env_cfg: dict[str, Any]) -> dict[str, Any]:
+    config = build_control_config(env_cfg)
     config.update(build_policy_identity(env_cfg))
+    config.update(actuator_gain_config(env_cfg, joint_tables_for(config["hand_gen"])))
     return config
 
 

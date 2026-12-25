@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "wuji-isaaclab"
-version = "2026.10.19"
-description = "Wuji Hand dexterous manipulation on Isaac Lab (manager-based workflow)."
+version = "2026.12.25"
+description = "WUJI Hand dexterous manipulation on Isaac Lab (manager-based workflow)."
 requires-python = ">=3.11"
 license = "Apache-2.0"
 authors = [
@@ -29,6 +29,14 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+wuji_isaaclab = [
+    "assets/objects/**/*.usda",
+    "assets/objects/**/*.png",
+    "tasks/pen_spin/data/recipe/*.json",
+    "tasks/reorient/config/wuji_hand2/*.json",
+]
 
 [tool.ruff]
 line-length = 120

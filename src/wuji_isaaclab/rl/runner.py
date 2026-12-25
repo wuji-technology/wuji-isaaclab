@@ -5,14 +5,35 @@
 
 from __future__ import annotations
 
+import os
+
 import torch
 from rsl_rl.env import VecEnv
 from rsl_rl.runners import OnPolicyRunner
 
 from wuji_isaaclab.rl.distributed import merge_distributed_running_moments
 
+DISTRIBUTED_BACKENDS = ("nccl", "gloo")
+
+
+def require_logger_project(train_cfg: dict) -> None:
+    """Fail when the wandb or neptune logger has no project name; ``WANDB_PROJECT`` fills an empty wandb project."""
+    logger = train_cfg.get("logger")
+    if logger not in ("wandb", "neptune"):
+        return
+    key = f"{logger}_project"
+    if logger == "wandb" and not train_cfg.get(key):
+        train_cfg[key] = os.environ.get("WANDB_PROJECT", "")
+    if not train_cfg.get(key):
+        sources = f"--log_project_name <name> or agent.{key}=<name>"
+        if logger == "wandb":
+            sources += ", or set the WANDB_PROJECT environment variable"
+        raise ValueError(f"The {logger} logger needs a project name: pass {sources}.")
+
 
 class WujiOnPolicyRunner(OnPolicyRunner):
+    """rsl_rl's runner with cross-rank state sync and a ``WUJI_DIST_BACKEND`` (``nccl`` or ``gloo``) backend."""
+
     def __init__(self, env: VecEnv, train_cfg: dict, log_dir: str | None = None, device: str = "cpu") -> None:
         # rsl_rl splats model dicts into MLPModel(**cfg), which rejects the None fields emitted by to_dict().
         for key in ("actor", "critic"):
@@ -21,6 +42,8 @@ class WujiOnPolicyRunner(OnPolicyRunner):
                 for name in [k for k, v in model_cfg.items() if v is None]:
                     del model_cfg[name]
         env.unwrapped.max_common_steps = train_cfg["max_iterations"] * train_cfg["num_steps_per_env"]
+        if log_dir is not None:
+            require_logger_project(train_cfg)
         super().__init__(env, train_cfg, log_dir, device)
         self._sync_baselines: list[tuple[object, int, torch.Tensor, torch.Tensor]] = []
         original_update = self.alg.update
@@ -35,6 +58,39 @@ class WujiOnPolicyRunner(OnPolicyRunner):
     def learn(self, num_learning_iterations: int, init_at_random_ep_len: bool = False) -> None:
         self._capture_sync_baselines()
         super().learn(num_learning_iterations, init_at_random_ep_len)
+
+    def _configure_multi_gpu(self) -> None:
+        """Sets the CUDA device before creating the process group: NCCL binds its communicator to the current device."""
+        self.gpu_world_size = int(os.getenv("WORLD_SIZE", "1"))
+        self.is_distributed = self.gpu_world_size > 1
+        if not self.is_distributed:
+            self.gpu_local_rank = 0
+            self.gpu_global_rank = 0
+            self.cfg["multi_gpu"] = None
+            return
+        self.gpu_local_rank = int(os.getenv("LOCAL_RANK", "0"))
+        self.gpu_global_rank = int(os.getenv("RANK", "0"))
+        backend = os.getenv("WUJI_DIST_BACKEND", "nccl").lower()
+        if backend not in DISTRIBUTED_BACKENDS:
+            raise ValueError(f"WUJI_DIST_BACKEND must be one of {DISTRIBUTED_BACKENDS}, got {backend!r}.")
+        self.cfg["multi_gpu"] = {
+            "global_rank": self.gpu_global_rank,
+            "local_rank": self.gpu_local_rank,
+            "world_size": self.gpu_world_size,
+            "backend": backend,
+        }
+        if self.device != f"cuda:{self.gpu_local_rank}":
+            raise ValueError(
+                f"Device '{self.device}' does not match expected device for local rank '{self.gpu_local_rank}'."
+            )
+        if self.gpu_local_rank >= self.gpu_world_size or self.gpu_global_rank >= self.gpu_world_size:
+            raise ValueError(
+                f"Ranks (local {self.gpu_local_rank}, global {self.gpu_global_rank}) must be below the world size"
+                f" {self.gpu_world_size}."
+            )
+        torch.cuda.set_device(self.gpu_local_rank)
+        torch.distributed.init_process_group(backend=backend, rank=self.gpu_global_rank, world_size=self.gpu_world_size)
+        print(f"[WujiOnPolicyRunner] distributed backend {backend}, rank {self.gpu_global_rank}/{self.gpu_world_size}")
 
     def _normalizers(self) -> list[object]:
         return [

@@ -18,11 +18,8 @@ import torch
 from isaaclab.managers import ManagerTermBase, SceneEntityCfg
 from isaaclab.utils.math import quat_apply, quat_apply_inverse
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
-    CAGE_BODIES,
-    HAND2_BODY_USD_NAMES,
-    HAND2_PALM_NORMAL_AXIS,
-)
+from wuji_isaaclab.assets.robots.wuji_hand2 import HAND2_BODY_USD_NAMES, HAND2_PALM_NORMAL_AXIS
+from wuji_isaaclab.tasks.reorient.constants import CAGE_BODIES
 from wuji_isaaclab.tasks.reorient.sync_free import device_index, fill_rows
 
 if TYPE_CHECKING:

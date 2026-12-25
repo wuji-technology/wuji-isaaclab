@@ -117,9 +117,10 @@ def _snapshot(env: Any) -> dict[str, np.ndarray]:
 
 
 def _configure_play_cfg(num_envs: int):
-    from wuji_isaaclab.tasks.reorient.config.wuji_hand2.env_cfg import WujiHand2ReorientPlayEnvCfg
+    from wuji_isaaclab.tasks.reorient.config.wuji_hand2.env_cfg import WujiHand2ReorientEnvCfg_PLAY
 
-    cfg = WujiHand2ReorientPlayEnvCfg(num_envs=num_envs)
+    cfg = WujiHand2ReorientEnvCfg_PLAY()
+    cfg.scene.num_envs = num_envs
     cfg.observations.policy.enable_corruption = False
     cfg.observations.policy.cube_pos_in_tag.params["injection_prob"] = 0.0
     cfg.observations.policy.cube_ori_error.params["injection_prob"] = 0.0

@@ -13,7 +13,7 @@ from isaaclab.envs import ManagerBasedRLEnv
 from isaaclab.managers import CommandManager, ObservationManager, RecorderManager
 from isaacsim.core.simulation_manager import SimulationManager
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import HAND_FRICTION
+from wuji_isaaclab.assets.robots.wuji_hand2 import HAND_FRICTION
 from wuji_isaaclab.tasks.reorient.history_buffer import install_sync_free_history_buffers
 from wuji_isaaclab.tasks.reorient.managers import (
     SyncFreeActionManager,
@@ -22,6 +22,7 @@ from wuji_isaaclab.tasks.reorient.managers import (
     SyncFreeTerminationManager,
     apply_reset_events,
 )
+from wuji_isaaclab.tasks.reorient.mdp.events import assert_no_robot_material_randomization
 from wuji_isaaclab.tasks.reorient.mdp.metrics import ReorientMetrics
 from wuji_isaaclab.tasks.reorient.mdp.rewards import TipSlidePenalty
 from wuji_isaaclab.tasks.reorient.mdp.runtime_state import get_reorient_runtime_state
@@ -44,6 +45,7 @@ class ReorientEnv(ManagerBasedRLEnv):
     """Manager-based environment with per-episode metrics; reset goal commands are computed after the post-reset forward."""
 
     def __init__(self, cfg, *args, **kwargs):
+        assert_no_robot_material_randomization(cfg.events)
         ensure_gpu_rigid_patch_capacity(cfg)
         super().__init__(cfg, *args, **kwargs)
         self.reorient_metrics = ReorientMetrics(self)
@@ -155,6 +157,11 @@ class ReorientEnv(ManagerBasedRLEnv):
         self.reset_terminated = self.termination_manager.terminated
         self.reset_time_outs = self.termination_manager.time_outs
         self.reward_buf = self.reward_manager.compute(dt=self.step_dt)
+        # An env the simulator diverged in resets this step; keep its non-finite reward out of the rollout and of the
+        # episode sums logged at that reset.
+        self.reward_buf[self.reset_buf & ~torch.isfinite(self.reward_buf)] = 0.0
+        for sums in self.reward_manager._episode_sums.values():
+            sums.masked_fill_(self.reset_buf & ~torch.isfinite(sums), 0.0)
         self.reorient_metrics.compute()
 
         if len(self.recorder_manager.active_terms) > 0:

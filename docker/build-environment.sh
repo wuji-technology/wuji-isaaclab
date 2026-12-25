@@ -8,7 +8,6 @@ SOURCE_BUNDLE=/build-inputs/source.bundle
 git clone --no-checkout "${SOURCE_BUNDLE}" /app
 git -C /app checkout --detach "${MAIN_SHA}"
 test "$(git -C /app rev-parse HEAD)" = "${MAIN_SHA}"
-git -C /app submodule update --init --recursive
 
 cd /app
 printf '\n== PIXI INSTALL default %s ==\n' "${MAIN_SHA}"

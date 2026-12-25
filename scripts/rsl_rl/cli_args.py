@@ -13,7 +13,7 @@ import random
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from wuji_isaaclab.rl.rsl_rl_cfg import RslRlOnPolicyRunnerCfg
+    from wuji_isaaclab.rl.rsl_rl_cfg import WujiRslRlOnPolicyRunnerCfg
 
 
 def add_rsl_rl_args(parser: argparse.ArgumentParser):
@@ -34,7 +34,7 @@ def add_rsl_rl_args(parser: argparse.ArgumentParser):
     )
 
 
-def update_rsl_rl_cfg(agent_cfg: RslRlOnPolicyRunnerCfg, args_cli: argparse.Namespace):
+def update_rsl_rl_cfg(agent_cfg: WujiRslRlOnPolicyRunnerCfg, args_cli: argparse.Namespace):
     """Override the agent config in place with the non-Hydra CLI arguments."""
     if hasattr(args_cli, "seed") and args_cli.seed is not None:
         if args_cli.seed == -1:

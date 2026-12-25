@@ -12,13 +12,15 @@ from isaaclab.envs.mdp.events import (
     randomize_rigid_body_material,
 )
 from isaaclab.managers import EventTermCfg, SceneEntityCfg
+from isaaclab.utils import string_to_callable
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
-    CUBE_SIZE_SCALE_RANGE,
-    HAND2_JOINT_NAMES,
-    HAND2_JOINT_USD_NAMES,
-    HAND_FRICTION,
-    HAND_FRICTION_SCALE_RANGE,
+from wuji_isaaclab.assets.robots.hand_collision_groups import configure_hand_collision_groups
+from wuji_isaaclab.assets.robots.wuji_hand2 import HAND2_JOINT_NAMES, HAND2_JOINT_USD_NAMES
+from wuji_isaaclab.tasks.reorient.constants import CUBE_SIZE_SCALE_RANGE
+from wuji_isaaclab.tasks.reorient.mdp.contact_dr import (
+    randomize_hand_contact_materials,
+    rejitter_hand_rest_offsets,
+    write_hand_rest_offsets,
 )
 from wuji_isaaclab.tasks.reorient.mdp.disturbance import apply_velocity_disturbance
 from wuji_isaaclab.tasks.reorient.mdp.joint_reset import reset_joints_within_limits_range
@@ -41,6 +43,7 @@ __all__ = [
     "ROBOT_PITCH_RANGE",
     "REORIENT_PLAY_DISABLED_EVENTS",
     "apply_velocity_disturbance",
+    "assert_no_robot_material_randomization",
     "build_reorient_events",
     "joint_reset_position_range",
     "random_quat_uniform",
@@ -69,6 +72,7 @@ REORIENT_PLAY_DISABLED_EVENTS = frozenset(
     {
         "object_disturbance_force",
         "reset_object_disturbance_force",
+        "hand_rest_offset_rejitter",
         "object_com",
         "object_size",
         "object_mass",
@@ -89,10 +93,25 @@ def joint_reset_position_range() -> dict[str, tuple[float, float]]:
     }
 
 
+def assert_no_robot_material_randomization(events) -> None:
+    """Reject ``randomize_rigid_body_material`` on the robot: it silently breaks the hand's compliant materials."""
+    terms = events.items() if isinstance(events, dict) else vars(events).items()
+    for name, term in terms:
+        if not isinstance(term, EventTermCfg):
+            continue
+        func = string_to_callable(term.func) if isinstance(term.func, str) else term.func
+        material_term = isinstance(func, randomize_rigid_body_material) or (
+            isinstance(func, type) and issubclass(func, randomize_rigid_body_material)
+        )
+        asset_cfg = term.params.get("asset_cfg")
+        if material_term and isinstance(asset_cfg, SceneEntityCfg) and asset_cfg.name == "robot":
+            raise ValueError(
+                f"Event term '{name}' applies randomize_rigid_body_material to the robot; tensor material writes break"
+                " the hand's compliant contact materials (see mdp.contact_dr)."
+            )
+
+
 def build_reorient_events(play: bool = False) -> dict[str, EventTermCfg]:
-    friction_range = (
-        (HAND_FRICTION, HAND_FRICTION) if play else tuple(HAND_FRICTION * scale for scale in HAND_FRICTION_SCALE_RANGE)
-    )
     events = {
         "reset_robot_pose": EventTermCfg(
             func=reset_root_pose_about_world_axes,
@@ -132,16 +151,23 @@ def build_reorient_events(play: bool = False) -> dict[str, EventTermCfg]:
             },
         ),
         "reset_object_disturbance_force": EventTermCfg(func=reset_disturbance_caches, mode="reset"),
-        "robot_friction": EventTermCfg(
-            mode="startup",
-            func=randomize_rigid_body_material,
+        "hand_collision_groups": EventTermCfg(
+            mode="prestartup", func=configure_hand_collision_groups, params={"asset_cfg": SceneEntityCfg("robot")}
+        ),
+        "hand_contact_materials": EventTermCfg(
+            mode="prestartup",
+            func=randomize_hand_contact_materials,
             params={
+                "nominal": play,
+                "dr_space": "multiplier",
                 "asset_cfg": SceneEntityCfg("robot"),
-                "static_friction_range": friction_range,
-                "dynamic_friction_range": friction_range,
-                "restitution_range": (0.0, 0.0),
-                "num_buckets": 250,
             },
+        ),
+        "hand_rest_offsets": EventTermCfg(
+            mode="startup", func=write_hand_rest_offsets, params={"asset_cfg": SceneEntityCfg("robot")}
+        ),
+        "hand_rest_offset_rejitter": EventTermCfg(
+            mode="reset", func=rejitter_hand_rest_offsets, params={"asset_cfg": SceneEntityCfg("robot")}
         ),
         "object_size": EventTermCfg(
             mode="prestartup",

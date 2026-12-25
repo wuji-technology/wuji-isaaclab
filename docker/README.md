@@ -4,8 +4,8 @@
 
     bash docker/build-image.sh [IMAGE_TAG]
 
-The script bundles `HEAD`, clones it inside the build, initializes the pinned `third_party/wuji-description`
-submodule and runs `pixi install --locked`. Uncommitted changes are not included. The default tag is
+The script bundles `HEAD`, clones it inside the build and runs `pixi install --locked`, which also installs the
+WUJI Hand 2 USD assets. Uncommitted changes are not included. The default tag is
 `localhost/wuji-isaaclab:hand2-<short-sha>-<yyyymmdd>`; an existing tag is never overwritten.
 
 `prune-cache.py` runs at the end of the build and removes the package caches under `/root/.cache` (keeping

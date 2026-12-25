@@ -88,18 +88,18 @@ def _finite_difference(pos: np.ndarray, quat: np.ndarray, dt: float) -> tuple[np
 def _configure_env(case: str, num_envs: int, seed: int, *, remove_object_disturbance: bool = True):
     from wuji_isaaclab.tasks.reorient.config.wuji_hand2.env_cfg import (
         WujiHand2ReorientEnvCfg,
-        WujiHand2ReorientPlayEnvCfg,
+        WujiHand2ReorientEnvCfg_PLAY,
     )
 
     if case == "play":
-        cfg = WujiHand2ReorientPlayEnvCfg(num_envs=num_envs)
+        cfg = WujiHand2ReorientEnvCfg_PLAY()
         cfg.observations.policy.enable_corruption = False
         cfg.observations.policy.cube_pos_in_tag.params["injection_prob"] = 0.0
         cfg.observations.policy.cube_ori_error.params["injection_prob"] = 0.0
         removed_events = []
         task = "Wuji-Hand2-Reorient-Play-v0"
     elif case == "train":
-        cfg = WujiHand2ReorientEnvCfg(num_envs=num_envs)
+        cfg = WujiHand2ReorientEnvCfg()
         removed_events = []
         if remove_object_disturbance:
             for name in OBJECT_DISTURBANCE_EVENTS:
@@ -109,6 +109,7 @@ def _configure_env(case: str, num_envs: int, seed: int, *, remove_object_disturb
         task = "Wuji-Hand2-Reorient-v0"
     else:
         raise ValueError(case)
+    cfg.scene.num_envs = num_envs
     cfg.seed = seed
     return task, cfg, removed_events
 
@@ -280,9 +281,9 @@ def _diagnostic_report(
     import torch
 
     base = env.unwrapped
-    from wuji_isaaclab.tasks.reorient.config.wuji_hand2.agents.rsl_rl_ppo_cfg import WujiHand2ReorientPPORunnerCfg
+    from wuji_isaaclab.tasks.reorient.config.wuji_hand2.agents.rsl_rl_ppo_cfg import WujiHand2ReorientRslRlRunnerCfg
 
-    runner_cfg = WujiHand2ReorientPPORunnerCfg()
+    runner_cfg = WujiHand2ReorientRslRlRunnerCfg()
     base.max_common_steps = int(runner_cfg.max_iterations) * int(runner_cfg.num_steps_per_env)
     base.reset(seed=seed)
     num_envs = int(base.num_envs)
@@ -521,7 +522,7 @@ def _record_video(env: Any, kind: str, seconds: float, seed: int, output_path: P
                 action = torch.zeros((base.num_envs, base.action_manager.total_action_dim), device=base.device)
             base.step(action)
             frame = _tile_frame(
-                camera, base.scene, f"Wuji Hand 2 Reorient - {kind} action", (step + 1) * float(base.step_dt)
+                camera, base.scene, f"WUJI Hand 2 Reorient - {kind} action", (step + 1) * float(base.step_dt)
             )
             writer.append_data(frame)
     finally:

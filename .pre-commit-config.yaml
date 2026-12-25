@@ -1,8 +1,8 @@
 # Pre-commit hooks: install once with `pre-commit install`, then they run on every git commit.
 # To run manually against the full tree: `pre-commit run --all-files`.
 
-# The asset submodule and the lock file are not ours to lint.
-exclude: ^(third_party/|pixi\.lock$)
+# The lock file is not ours to lint.
+exclude: ^pixi\.lock$
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

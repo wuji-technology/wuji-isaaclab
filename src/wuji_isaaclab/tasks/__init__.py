@@ -3,8 +3,7 @@
 
 """Package containing task implementations; importing it under Kit registers every task sub-package with gymnasium.
 
-Without Kit the sub-packages are not registered, but the package
-stays importable so stdlib-only modules below it (``...config.wuji_hand2.hand2_constants``) can be used.
+Without Kit the sub-packages are not registered.
 """
 
 _KIT_MODULE_PREFIXES = ("isaaclab", "isaacsim", "omni")

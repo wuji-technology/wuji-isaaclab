@@ -18,11 +18,8 @@ from typing import TYPE_CHECKING
 import torch
 from isaaclab.utils.math import quat_apply_inverse
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
-    CAGE_BODIES,
-    HAND2_BODY_USD_NAMES,
-    HAND2_PALM_NORMAL_AXIS,
-)
+from wuji_isaaclab.assets.robots.wuji_hand2 import HAND2_BODY_USD_NAMES, HAND2_PALM_NORMAL_AXIS
+from wuji_isaaclab.tasks.reorient.constants import CAGE_BODIES
 from wuji_isaaclab.tasks.reorient.sync_free import fill_rows
 
 from .cage import read_cage_penalty_counter
@@ -201,17 +198,24 @@ class ReorientMetrics:
         self._step_count = torch.zeros(env.num_envs, dtype=torch.long, device=env.device)
 
     def compute(self) -> None:
-        self._step_count += 1
-        for name, func in METRIC_TERMS.items():
-            self._episode_sums[name] += func(self._env)
+        values = [func(self._env) for func in METRIC_TERMS.values()]
+        # An env the simulator diverged in resets this step; the step stays out of its episode means.
+        diverged = self._env.reset_buf & ~torch.stack([torch.isfinite(value) for value in values]).all(dim=0)
+        self._step_count += ~diverged
+        for sums, value in zip(self._episode_sums.values(), values, strict=True):
+            sums += value.masked_fill(diverged, 0.0)
 
     def reset(self, env_ids: Sequence[int] | torch.Tensor | slice | None = None) -> dict[str, torch.Tensor]:
         if env_ids is None:
             env_ids = slice(None)
         extras = {}
-        safe_counts = torch.clamp(self._step_count[env_ids].float(), min=1.0)
+        counts = self._step_count[env_ids]
+        # An episode with no counted step has no mean; it stays out of the log instead of entering it as zero.
+        counted = counts > 0
+        safe_counts = torch.clamp(counts.float(), min=1.0)
         for name, sums in self._episode_sums.items():
-            extras[METRIC_LOG_PREFIX + name] = torch.mean(sums[env_ids] / safe_counts)
+            if counted.any():
+                extras[METRIC_LOG_PREFIX + name] = torch.mean((sums[env_ids] / safe_counts)[counted])
             fill_rows(sums, env_ids, 0.0)
         fill_rows(self._step_count, env_ids, 0)
         return extras

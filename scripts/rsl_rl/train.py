@@ -88,7 +88,7 @@ from isaaclab_tasks.utils import get_checkpoint_path
 from isaaclab_tasks.utils.hydra import hydra_task_config
 
 import wuji_isaaclab.tasks  # noqa: F401
-from wuji_isaaclab.rl.rsl_rl_cfg import RslRlOnPolicyRunnerCfg
+from wuji_isaaclab.rl.rsl_rl_cfg import WujiRslRlOnPolicyRunnerCfg
 from wuji_isaaclab.rl.runner import WujiOnPolicyRunner
 
 logger = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ torch.backends.cudnn.benchmark = False
 
 
 @hydra_task_config(args_cli.task, args_cli.agent)
-def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
+def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: WujiRslRlOnPolicyRunnerCfg):
     """Train with RSL-RL agent."""
     agent_cfg = cli_args.update_rsl_rl_cfg(agent_cfg, args_cli)
     env_cfg.scene.num_envs = args_cli.num_envs if args_cli.num_envs is not None else env_cfg.scene.num_envs

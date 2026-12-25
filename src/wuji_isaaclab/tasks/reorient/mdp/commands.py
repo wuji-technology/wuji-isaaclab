@@ -19,7 +19,8 @@ from isaaclab.markers import VisualizationMarkers, VisualizationMarkersCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.math import quat_error_magnitude, quat_mul, random_orientation
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import CUBE_HALF_EXTENT
+from wuji_isaaclab.assets.objects.reorient_cube_cfg import TaggedCuboidCfg
+from wuji_isaaclab.tasks.reorient.constants import CUBE_HALF_EXTENT
 from wuji_isaaclab.tasks.reorient.sync_free import fill_rows
 
 from .observations import MOUNT_BODY_USD_NAME, PALM_BODY_USD_NAME, tag_pose_w
@@ -35,9 +36,9 @@ _FRAME_TRIAD_LEN = 0.10
 GOAL_CUBE_MARKER_CFG = VisualizationMarkersCfg(
     prim_path="/Visuals/Command/reorient_goal",
     markers={
-        "goal_cube": sim_utils.CuboidCfg(
+        "goal_cube": TaggedCuboidCfg(
             size=(2 * CUBE_HALF_EXTENT,) * 3,
-            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.0, 1.0, 1.0), opacity=0.5),
+            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.0, 1.0, 1.0)),
         ),
     },
 )

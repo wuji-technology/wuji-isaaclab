@@ -20,15 +20,15 @@ from typing import TYPE_CHECKING
 import torch
 from isaaclab.sensors import ContactSensor, ContactSensorCfg
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
+from wuji_isaaclab.assets.robots.wuji_hand2 import (
     DISTAL_OBJECT_BODIES,
     FINGER_BODIES,
     FINGERTIP_SITE_BODIES,
     HAND2_BODY_USD_NAMES,
-    HAND_COLLIDER_BODIES,
     PALM_OBJECT_BODIES,
     TIP_CONTACT_BODIES,
 )
+from wuji_isaaclab.assets.robots.wuji_hand2_geometry import HAND2_GEOMETRY
 
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
@@ -56,6 +56,7 @@ __all__ = [
     "SyncFreeContactSensor",
     "contact_found",
     "contact_group_bodies",
+    "cube_contact_filter_paths",
     "finger_self_contact_force",
     "finger_self_contact_found",
     "fingertip_contact_found",
@@ -142,18 +143,20 @@ def contact_group_bodies(group: str) -> tuple[str, ...]:
         raise KeyError(f"Unknown contact group '{group}'. Expected one of {sorted(CONTACT_GROUPS)}.") from None
 
 
+def cube_contact_filter_paths(robot_prim_path: str = "{ENV_REGEX_NS}/Robot") -> list[str]:
+    return [f"{robot_prim_path}/{HAND2_BODY_USD_NAMES[name]}" for name in HAND2_GEOMETRY.collider_bodies]
+
+
 def make_contact_sensor_cfgs(
-    robot_prim_path: str = "{ENV_REGEX_NS}/Robot",
-    object_prim_path: str = "{ENV_REGEX_NS}/Cube",
+    robot_prim_path: str = "{ENV_REGEX_NS}/Robot", object_prim_path: str = "{ENV_REGEX_NS}/Cube"
 ) -> dict[str, ContactSensorCfg]:
     """Sensor cfgs keyed by their scene attribute names; both assets must spawn with ``activate_contact_sensors``."""
-    collider_paths = [f"{robot_prim_path}/{HAND2_BODY_USD_NAMES[name]}" for name in HAND_COLLIDER_BODIES]
     finger_regex = "|".join(HAND2_BODY_USD_NAMES[name] for name in FINGER_BODIES)
     return {
         CUBE_CONTACT_SENSOR: ContactSensorCfg(
             class_type=SyncFreeContactSensor,
             prim_path=object_prim_path,
-            filter_prim_paths_expr=collider_paths,
+            filter_prim_paths_expr=cube_contact_filter_paths(robot_prim_path),
             update_period=0.0,
             history_length=0,
         ),
@@ -179,7 +182,8 @@ class _ContactIndex:
                 f"'{CUBE_CONTACT_SENSOR}' must cover exactly one body per env (got {cube_sensor.num_bodies}); "
                 "Isaac Lab's filtered force matrix is only valid for single-body sensors."
             )
-        usd_to_task = {HAND2_BODY_USD_NAMES[name]: name for name in HAND_COLLIDER_BODIES}
+        collider_bodies = HAND2_GEOMETRY.collider_bodies
+        usd_to_task = {HAND2_BODY_USD_NAMES[name]: name for name in collider_bodies}
         view = cube_sensor.contact_physx_view
         num_filters = view.filter_count
         # omni.physics.tensors 107.3: filter_paths is [sensor_count][filter_count], each env's filters in column order.
@@ -191,13 +195,13 @@ class _ContactIndex:
         filter_leafs = [path.rsplit("/", 1)[-1] for path in env0_paths]
         column_names = [usd_to_task.get(leaf) for leaf in filter_leafs]
         if (
-            num_filters != len(HAND_COLLIDER_BODIES)
+            num_filters != len(collider_bodies)
             or len(column_names) != num_filters
             or None in column_names
             or len(set(column_names)) != num_filters
         ):
             raise RuntimeError(
-                f"'{CUBE_CONTACT_SENSOR}' filter columns do not match HAND_COLLIDER_BODIES: "
+                f"'{CUBE_CONTACT_SENSOR}' filter columns do not match the hand's collider bodies: "
                 f"filter_count={num_filters}, columns={filter_leafs}"
             )
         self.collider_columns = {name: idx for idx, name in enumerate(column_names)}
