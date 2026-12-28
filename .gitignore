@@ -40,7 +40,7 @@ videos/
 *.mov
 *.mkv
 
-# Exported USD scenes: robot assets come from the third_party/wuji-description submodule, which this file does not affect
+# Exported USD scenes: robot assets come from the wuji-hand2-2-description package, which this file does not affect
 *.usd
 *.usda
 *.usdc
@@ -71,3 +71,6 @@ AGENTS.md
 
 # Local experiment outputs (videos, reports, observation traces); regenerable with scripts/tools/
 artifacts/
+
+# Hand-written USDA assets under src/ (the pen) are source files, not exported scenes
+!src/wuji_isaaclab/assets/**/*.usda

@@ -17,7 +17,7 @@ else:
         entry_point="wuji_isaaclab.tasks.reorient.reorient_env:ReorientEnv",
         kwargs={
             "env_cfg_entry_point": f"{__name__}.env_cfg:WujiHand2ReorientEnvCfg",
-            "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:WujiHand2ReorientPPORunnerCfg",
+            "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:WujiHand2ReorientRslRlRunnerCfg",
         },
         disable_env_checker=True,
     )
@@ -26,8 +26,8 @@ else:
         id="Wuji-Hand2-Reorient-Play-v0",
         entry_point="wuji_isaaclab.tasks.reorient.reorient_env:ReorientEnv",
         kwargs={
-            "env_cfg_entry_point": f"{__name__}.env_cfg:WujiHand2ReorientPlayEnvCfg",
-            "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:WujiHand2ReorientPPORunnerCfg",
+            "env_cfg_entry_point": f"{__name__}.env_cfg:WujiHand2ReorientEnvCfg_PLAY",
+            "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:WujiHand2ReorientRslRlRunnerCfg",
         },
         disable_env_checker=True,
     )

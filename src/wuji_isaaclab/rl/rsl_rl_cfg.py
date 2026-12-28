@@ -16,7 +16,7 @@ from isaaclab.utils import configclass
 
 
 @configclass
-class RslRlModelCfg:
+class WujiRslRlModelCfg:
     """Config for one ``rsl_rl.models.MLPModel`` (actor or critic)."""
 
     class_name: str = "MLPModel"
@@ -42,7 +42,7 @@ class RslRlModelCfg:
 
 
 @configclass
-class RslRlPpoAlgorithmCfg:
+class WujiRslRlPpoAlgorithmCfg:
     """Config for ``rsl_rl.algorithms.PPO``; fields map one-to-one onto ``PPO.__init__`` kwargs."""
 
     class_name: str = "PPO"
@@ -98,7 +98,7 @@ class RslRlPpoAlgorithmCfg:
 
 
 @configclass
-class RslRlOnPolicyRunnerCfg:
+class WujiRslRlOnPolicyRunnerCfg:
     """Config of ``rsl_rl.runners.OnPolicyRunner`` plus the fields read by scripts/rsl_rl and cli_args."""
 
     class_name: str = "OnPolicyRunner"
@@ -128,10 +128,10 @@ class RslRlOnPolicyRunnerCfg:
     logger: Literal["tensorboard", "wandb", "neptune"] = "tensorboard"
     """Logging backend handed to ``rsl_rl.utils.logger.Logger``."""
 
-    wandb_project: str = "wuji_isaaclab"
-    """Project name used when ``logger == "wandb"``."""
+    wandb_project: str = ""
+    """Project name used when ``logger == "wandb"``; empty falls back to the ``WANDB_PROJECT`` environment variable."""
 
-    neptune_project: str = "wuji_isaaclab"
+    neptune_project: str = ""
     """Project name used when ``logger == "neptune"``."""
 
     resume: bool = False
@@ -149,13 +149,13 @@ class RslRlOnPolicyRunnerCfg:
     obs_groups: dict[str, list[str]] = {"actor": ["policy"], "critic": ["policy"]}
     """Observation set -> environment observation groups mapping (see ``rsl_rl.utils.resolve_obs_groups``)."""
 
-    actor: RslRlModelCfg = RslRlModelCfg(
+    actor: WujiRslRlModelCfg = WujiRslRlModelCfg(
         distribution_cfg={"class_name": "GaussianDistribution", "init_std": 1.0, "std_type": "scalar"}
     )
     """Actor model config."""
 
-    critic: RslRlModelCfg = RslRlModelCfg()
+    critic: WujiRslRlModelCfg = WujiRslRlModelCfg()
     """Critic model config."""
 
-    algorithm: RslRlPpoAlgorithmCfg = RslRlPpoAlgorithmCfg()
+    algorithm: WujiRslRlPpoAlgorithmCfg = WujiRslRlPpoAlgorithmCfg()
     """Algorithm config."""

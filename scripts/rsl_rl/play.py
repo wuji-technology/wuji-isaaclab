@@ -68,12 +68,12 @@ from isaaclab_tasks.utils.hydra import hydra_task_config
 
 import wuji_isaaclab.tasks  # noqa: F401
 from wuji_isaaclab.rl.export import UnsupportedRobotAssetError, export_policy
-from wuji_isaaclab.rl.rsl_rl_cfg import RslRlOnPolicyRunnerCfg
+from wuji_isaaclab.rl.rsl_rl_cfg import WujiRslRlOnPolicyRunnerCfg
 from wuji_isaaclab.rl.runner import WujiOnPolicyRunner
 
 
 @hydra_task_config(args_cli.task, args_cli.agent)
-def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
+def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: WujiRslRlOnPolicyRunnerCfg):
     """Play with RSL-RL agent."""
     agent_cfg = cli_args.update_rsl_rl_cfg(agent_cfg, args_cli)
     env_cfg.scene.num_envs = args_cli.num_envs if args_cli.num_envs is not None else env_cfg.scene.num_envs
@@ -124,7 +124,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     try:
         export_policy(runner, class_to_dict(env_cfg), export_model_dir)
     except UnsupportedRobotAssetError as exc:
-        # Only a Wuji Hand 2 USD inside this checkout has a deploy identity; otherwise keep the plain rsl-rl ONNX.
+        # Only a WUJI Hand 2 USD from wuji-hand2-2-description or a hand2_2 directory of this checkout has an identity.
         print(f"[WARN]: No deploy identity for this task ({exc}); exporting plain policy.onnx without config.json")
         runner.export_policy_to_onnx(path=export_model_dir, filename="policy.onnx")
     print(f"[INFO]: Exported policy (JIT + ONNX) to: {export_model_dir}")

@@ -9,10 +9,7 @@ import torch
 from isaaclab.managers import ManagerTermBase, SceneEntityCfg
 from isaaclab.utils.math import quat_error_magnitude
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
-    FINGERTIP_SITE_BODIES,
-    HAND2_BODY_USD_NAMES,
-)
+from wuji_isaaclab.assets.robots.wuji_hand2 import FINGERTIP_SITE_BODIES, HAND2_BODY_USD_NAMES
 from wuji_isaaclab.tasks.reorient.sync_free import device_index, fill_rows
 
 from .cage import CageEscapePenalty

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import torch
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import HAND2_JOINT_NAMES
+from wuji_isaaclab.assets.robots.wuji_hand2 import HAND2_JOINT_NAMES
 
 
 @dataclass(slots=True)

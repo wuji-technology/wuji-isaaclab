@@ -5,20 +5,20 @@ from __future__ import annotations
 
 from isaaclab.utils import configclass
 
-from wuji_isaaclab.rl.rsl_rl_cfg import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
+from wuji_isaaclab.rl.rsl_rl_cfg import WujiRslRlModelCfg, WujiRslRlOnPolicyRunnerCfg, WujiRslRlPpoAlgorithmCfg
 
 
 @configclass
-class WujiHand2ReorientPPORunnerCfg(RslRlOnPolicyRunnerCfg):
+class WujiHand2ReorientRslRlRunnerCfg(WujiRslRlOnPolicyRunnerCfg):
     seed: int = 42
     num_steps_per_env: int = 40
-    max_iterations: int = 5000
+    max_iterations: int = 4000
     save_interval: int = 50
     experiment_name: str = "wuji_hand2_reorient"
     run_name: str = ""
     logger: str = "tensorboard"
     obs_groups: dict[str, tuple[str, ...]] = {"actor": ("policy",), "critic": ("critic",)}
-    actor: RslRlModelCfg = RslRlModelCfg(
+    actor: WujiRslRlModelCfg = WujiRslRlModelCfg(
         hidden_dims=(512, 256, 128),
         activation="elu",
         obs_normalization=True,
@@ -29,13 +29,13 @@ class WujiHand2ReorientPPORunnerCfg(RslRlOnPolicyRunnerCfg):
             "std_type": "scalar",
         },
     )
-    critic: RslRlModelCfg = RslRlModelCfg(
+    critic: WujiRslRlModelCfg = WujiRslRlModelCfg(
         hidden_dims=(512, 512, 256, 128),
         activation="elu",
         obs_normalization=True,
         distribution_cfg=None,
     )
-    algorithm: RslRlPpoAlgorithmCfg = RslRlPpoAlgorithmCfg(
+    algorithm: WujiRslRlPpoAlgorithmCfg = WujiRslRlPpoAlgorithmCfg(
         num_learning_epochs=4,
         num_mini_batches=32,
         learning_rate=1.0e-4,
@@ -53,4 +53,4 @@ class WujiHand2ReorientPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     )
 
 
-__all__ = ["WujiHand2ReorientPPORunnerCfg"]
+__all__ = ["WujiHand2ReorientRslRlRunnerCfg"]

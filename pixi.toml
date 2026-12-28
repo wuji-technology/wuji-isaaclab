@@ -1,7 +1,7 @@
 [workspace]
 name = "wuji-isaaclab"
-version = "2026.10.19"
-description = "Wuji Hand dexterous manipulation on Isaac Lab (manager-based workflow), with Isaac Lab consumed as a PyPI wheel."
+version = "2026.12.25"
+description = "WUJI Hand dexterous manipulation on Isaac Lab (manager-based workflow), with Isaac Lab consumed as a PyPI wheel."
 license = "Apache-2.0"
 channels = ["https://prefix.dev/conda-forge"]
 # isaacsim 5.1.0 wheels are tagged manylinux_2_35; without glibc 2.35 the resolver finds no matching wheel.
@@ -28,6 +28,7 @@ rsl-rl-lib = "==5.4.2"
 
 [pypi-dependencies]
 wuji-isaaclab = { path = ".", editable = true }
+wuji-hand2-2-description = "==2026.12.21"
 isaaclab = { version = "==2.3.2.post1", extras = ["isaacsim"] }
 # isaacsim-core hard-pins torch 2.7.0 / torchvision 0.22.0; repeated so the cu128 index is consulted for them.
 torch = "==2.7.0"

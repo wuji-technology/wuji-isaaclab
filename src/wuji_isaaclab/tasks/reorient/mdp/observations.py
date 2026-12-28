@@ -15,7 +15,7 @@ from isaaclab.utils.math import (
     random_orientation,
 )
 
-from wuji_isaaclab.tasks.reorient.config.wuji_hand2.hand2_constants import (
+from wuji_isaaclab.assets.robots.wuji_hand2 import (
     HAND2_BODY_USD_NAMES,
     HAND2_TAG_IN_MOUNT_POS,
     HAND2_TAG_IN_MOUNT_QUAT,

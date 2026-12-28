@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Wuji Technology Co., Ltd.
 
-"""MDP terms for the Wuji Hand 2 reorientation task."""
+"""MDP terms for the WUJI Hand 2 reorientation task."""
 
 _KIT_MODULE_PREFIXES = ("isaaclab", "isaacsim", "omni")
 
@@ -14,6 +14,7 @@ else:
     from .actions import *  # noqa: F401, F403
     from .cage import *  # noqa: F401, F403
     from .commands import *  # noqa: F401, F403
+    from .contact_dr import *  # noqa: F401, F403
     from .contacts import *  # noqa: F401, F403
     from .curriculums import *  # noqa: F401, F403
     from .disturbance import *  # noqa: F401, F403

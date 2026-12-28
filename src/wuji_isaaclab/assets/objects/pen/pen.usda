@@ -1,0 +1,128 @@
+#usda 1.0
+(
+    defaultPrim = "Pen"
+    doc = """Shaft is a capsule (PhysX GPU has no native cylinder); its caps lie inside the end blocks, so the contact surface is a cylinder's.
+    Mass and inertia are explicit for the 250 mm pen; PhysX does not recompute them when the collider sizes are edited.
+    Friction 0.3 with combine mode max stays below every hand friction draw so the hand's value wins at hand-pen contacts.
+    The physics material is bound here because UsdFileCfg has no physics_material field.
+    """
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Pen" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+)
+{
+    rel material:binding:physics = </Pen/PhysicsMaterial> (
+        bindMaterialAs = "strongerThanDescendants"
+    )
+    point3f physics:centerOfMass = (0, 0, 0)
+    float3 physics:diagonalInertia = (1.1704362e-6, 1.9457896e-4, 1.9457896e-4)
+    float physics:mass = 0.03
+    quatf physics:principalAxes = (1, 0, 0, 0)
+
+    def Material "PhysicsMaterial" (
+        prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.3
+        float physics:restitution = 0
+        float physics:staticFriction = 0.3
+        uniform token physxMaterial:frictionCombineMode = "max"
+        uniform token physxMaterial:restitutionCombineMode = "average"
+    }
+
+    def Capsule "shaft" (
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
+    )
+    {
+        uniform token axis = "X"
+        double height = 0.178
+        double radius = 0.00745
+        color3f[] primvars:displayColor = [(0.92, 0.92, 0.92)]
+    }
+
+    def Cube "A_bottom" (
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
+    )
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.15, 0.15, 0.15)]
+        float3 xformOp:scale = (0.036, 0.018, 0.018)
+        double3 xformOp:translate = (-0.107, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "A_top" (
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
+    )
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.15, 0.15, 0.15)]
+        float3 xformOp:scale = (0.036, 0.018, 0.018)
+        double3 xformOp:translate = (0.107, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Material "TagMaterial"
+    {
+        token outputs:surface.connect = </Pen/TagMaterial/Surface.outputs:surface>
+
+        def Shader "Surface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </Pen/TagMaterial/Texture.outputs:rgb>
+            float inputs:roughness = 0.6
+            token outputs:surface
+        }
+
+        def Shader "Texture"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @./textures/pen_tags.png@
+            float2 inputs:st.connect = </Pen/TagMaterial/Primvar.outputs:result>
+            token inputs:sourceColorSpace = "sRGB"
+            float3 outputs:rgb
+        }
+
+        def Shader "Primvar"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            token inputs:varname = "st"
+            float2 outputs:result
+        }
+    }
+
+    def Mesh "A_bottom_tags" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </Pen/TagMaterial>
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        point3f[] points = [(0.0181, -0.0091, -0.0091), (0.0181, 0.0091, -0.0091), (0.0181, 0.0091, 0.0091), (0.0181, -0.0091, 0.0091), (-0.0181, 0.0091, -0.0091), (-0.0181, -0.0091, -0.0091), (-0.0181, -0.0091, 0.0091), (-0.0181, 0.0091, 0.0091), (0.0181, 0.0091, -0.0091), (-0.0181, 0.0091, -0.0091), (-0.0181, 0.0091, 0.0091), (0.0181, 0.0091, 0.0091), (-0.0181, -0.0091, -0.0091), (0.0181, -0.0091, -0.0091), (0.0181, -0.0091, 0.0091), (-0.0181, -0.0091, 0.0091), (-0.0181, -0.0091, 0.0091), (0.0181, -0.0091, 0.0091), (0.0181, 0.0091, 0.0091), (-0.0181, 0.0091, 0.0091), (-0.0181, -0.0091, -0.0091), (-0.0181, 0.0091, -0.0091), (0.0181, 0.0091, -0.0091), (0.0181, -0.0091, -0.0091)]
+        texCoord2f[] primvars:st = [(0.000977, 0.669271), (0.249023, 0.669271), (0.249023, 0.997396), (0.000977, 0.997396), (0.250977, 0.669271), (0.499023, 0.669271), (0.499023, 0.997396), (0.250977, 0.997396), (0.500977, 0.669271), (0.749023, 0.669271), (0.749023, 0.997396), (0.500977, 0.997396), (0.750977, 0.669271), (0.999023, 0.669271), (0.999023, 0.997396), (0.750977, 0.997396), (0.000977, 0.335938), (0.249023, 0.335938), (0.249023, 0.664062), (0.000977, 0.664062), (0.250977, 0.335938), (0.499023, 0.335938), (0.499023, 0.664062), (0.250977, 0.664062)] (
+            interpolation = "faceVarying"
+        )
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate = (-0.107, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "A_top_tags" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </Pen/TagMaterial>
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        point3f[] points = [(0.0181, -0.0091, -0.0091), (0.0181, 0.0091, -0.0091), (0.0181, 0.0091, 0.0091), (0.0181, -0.0091, 0.0091), (-0.0181, 0.0091, -0.0091), (-0.0181, -0.0091, -0.0091), (-0.0181, -0.0091, 0.0091), (-0.0181, 0.0091, 0.0091), (0.0181, 0.0091, -0.0091), (-0.0181, 0.0091, -0.0091), (-0.0181, 0.0091, 0.0091), (0.0181, 0.0091, 0.0091), (-0.0181, -0.0091, -0.0091), (0.0181, -0.0091, -0.0091), (0.0181, -0.0091, 0.0091), (-0.0181, -0.0091, 0.0091), (-0.0181, -0.0091, 0.0091), (0.0181, -0.0091, 0.0091), (0.0181, 0.0091, 0.0091), (-0.0181, 0.0091, 0.0091), (-0.0181, -0.0091, -0.0091), (-0.0181, 0.0091, -0.0091), (0.0181, 0.0091, -0.0091), (0.0181, -0.0091, -0.0091)]
+        texCoord2f[] primvars:st = [(0.500977, 0.335938), (0.749023, 0.335938), (0.749023, 0.664062), (0.500977, 0.664062), (0.750977, 0.335938), (0.999023, 0.335938), (0.999023, 0.664062), (0.750977, 0.664062), (0.000977, 0.002604), (0.249023, 0.002604), (0.249023, 0.330729), (0.000977, 0.330729), (0.250977, 0.002604), (0.499023, 0.002604), (0.499023, 0.330729), (0.250977, 0.330729), (0.500977, 0.002604), (0.749023, 0.002604), (0.749023, 0.330729), (0.500977, 0.330729), (0.750977, 0.002604), (0.999023, 0.002604), (0.999023, 0.330729), (0.750977, 0.330729)] (
+            interpolation = "faceVarying"
+        )
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate = (0.107, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

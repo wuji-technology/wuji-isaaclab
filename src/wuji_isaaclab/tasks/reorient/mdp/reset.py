@@ -57,7 +57,7 @@ def reset_root_pose_about_world_axes(
 ) -> None:
     """Reset a fixed-base root by world-frame rotations about a root-frame pivot.
 
-    Wuji Hand 2's root (the vendor mount) maps local Y onto world Z, so a right-multiplied local pitch
+    WUJI Hand 2's root (the vendor mount) maps local Y onto world Z, so a right-multiplied local pitch
     (``reset_root_state_uniform``) would spin around the palm normal instead of tilting it.
     """
     unknown = pose_range.keys() - _POSE_KEYS
